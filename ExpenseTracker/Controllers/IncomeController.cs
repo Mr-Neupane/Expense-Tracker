@@ -1,4 +1,5 @@
 using ExpenseTracker.Dtos;
+using ExpenseTracker.Enums;
 using ExpenseTracker.Manager;
 using ExpenseTracker.Providers;
 using ExpenseTracker.Providers.Interfaces;
@@ -66,8 +67,8 @@ public class IncomeController : Controller
                 IsJv = false,
                 Details = new List<TransactionDetailDto>
                 {
-                    new() { LedgerID = vm.IncomeFrom, IsDr = true, Amount = vm.Amount },
-                    new() { LedgerID = vm.IncomeLedger, IsDr = false, Amount = vm.Amount },
+                    new() { LedgerID = vm.IncomeFrom,DrCr = DrCrEnum.Debit, Amount = vm.Amount },
+                    new() { LedgerID = vm.IncomeLedger, DrCr = DrCrEnum.Credit, Amount = vm.Amount },
                 }
             };
 

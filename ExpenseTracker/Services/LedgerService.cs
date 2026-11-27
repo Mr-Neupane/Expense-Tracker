@@ -46,7 +46,7 @@ public class LedgerService : ILedgerService
             LedgerName = dto.Name,
             RecStatus = RecordStatusConstants.Active,
             Status = Status.Active,
-            RecById = UserConstants.AdminUser,
+            RecById = IdConstants.AdminUser,
             Code = ledgerCode,
             SubParentId = dto.SubParentId,
         };

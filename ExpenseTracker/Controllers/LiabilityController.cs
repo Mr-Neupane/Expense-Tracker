@@ -1,4 +1,5 @@
 using ExpenseTracker.Dtos;
+using ExpenseTracker.Enums;
 using ExpenseTracker.Manager;
 using ExpenseTracker.Providers;
 using Microsoft.AspNetCore.Mvc;
@@ -58,13 +59,13 @@ public class LiabilityController : Controller
                 {
                     new()
                     {
-                        IsDr = true,
+                        DrCr = DrCrEnum.Debit,
                         Amount = vm.Amount,
                         LedgerID = vm.LiabilityFromLedger
                     },
                     new()
                     {
-                        IsDr = false,
+                        DrCr = DrCrEnum.Credit,
                         Amount = vm.Amount,
                         LedgerID = vm.LiabilityLedger
                     }

@@ -1,5 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
-using System.ComponentModel.DataAnnotations.Schema;
+﻿using System.ComponentModel.DataAnnotations.Schema;
 using ExpenseTracker.Enums;
 
 
@@ -18,8 +17,8 @@ namespace ExpenseTracker.Models
 
         public int TypeId { get; set; }
 
-        public string? Remarks { get; set; }
-        public bool IsReversed { get; set; } = false;
+        public string? Remarks { get; set; } 
+        public bool IsReversed { get; set; }
         public int? ReversedId { get; set; }
         public List<TransactionDetail> TransactionDetails { get; set; }
     }

@@ -1,3 +1,4 @@
+using System.Transactions;
 using ExpenseTracker.Constants;
 using ExpenseTracker.ExtMethods;
 using ExpenseTracker.Models;
@@ -38,23 +39,30 @@ public class MigrationController : Controller
     {
         return View();
     }
+
     [AllowAnonymous]
     public async Task<IActionResult> ApplyMigration()
     {
         try
         {
-            var existingUser = await _userRepo.SingleOrDefaultAsync(u => u.Id == UserConstants.AdminUser);
+            using var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
+            var existingUser = await _userRepo.SingleOrDefaultAsync(u => u.Id == IdConstants.AdminUser);
             if (existingUser == null)
             {
                 var adminUser = new User
                 {
-                    Id = UserConstants.AdminUser,
+                    Id = IdConstants.AdminUser,
                     UserName = "Admin User",
                     Email = "admin@gmail.com",
                     PasswordHash = _passwordHasher.HashPassword(new User(), "Admin@123")
                 };
-                await _uow.AddAsync(adminUser);
+                _uow.Create(adminUser);
                 await _uow.SaveChangesAsync();
+                if (adminUser.RecById == null)
+                {
+                    adminUser.RecById = adminUser.Id;
+                    await _uow.SaveChangesAsync();
+                }
             }
 
             var existingCoaLedger = await _coaGenericRepo.GetBaseQueryable().FilterActiveStatus()
@@ -63,17 +71,16 @@ public class MigrationController : Controller
             {
                 var initialCoa = new List<Coa>
                 {
-                    new() { Id = CoaConstants.Assets, Name = "Assets" },
-                    new() { Id = CoaConstants.Liabilities, Name = "Liabilities" },
-                    new() { Id = CoaConstants.Income, Name = "Income" },
-                    new() { Id = CoaConstants.Expenses, Name = "Expenses" }
+                    new() { Id = CoaConstants.Assets, Name = "Assets", RecById = IdConstants.AdminUser },
+                    new() { Id = CoaConstants.Liabilities, Name = "Liabilities", RecById = IdConstants.AdminUser },
+                    new() { Id = CoaConstants.Income, Name = "Income", RecById = IdConstants.AdminUser },
+                    new() { Id = CoaConstants.Expenses, Name = "Expenses", RecById = IdConstants.AdminUser }
                 };
-                foreach (var coa in initialCoa)
-                    await _uow.AddAsync(coa);
-                await _uow.SaveChangesAsync();
+                await _uow.BulkInsertAsync(initialCoa);
             }
 
-            var defaultParentLedger = await _ledgerGenericRepo.SingleOrDefaultAsync(x => x.Id == LedgerConstants.CashAccount);
+            var defaultParentLedger =
+                await _ledgerGenericRepo.SingleOrDefaultAsync(x => x.Id == LedgerConstants.CashAccount);
             if (defaultParentLedger == null)
             {
                 var parentLedgers = new List<Ledger>
@@ -84,7 +91,7 @@ public class MigrationController : Controller
                         ParentId = CoaConstants.Assets,
                         LedgerName = "Cash Account",
                         Code = "80",
-                        SubParentId = null
+                        SubParentId = null, RecById = IdConstants.AdminUser
                     },
                     new()
                     {
@@ -92,7 +99,7 @@ public class MigrationController : Controller
                         ParentId = CoaConstants.Assets,
                         LedgerName = "Bank Account",
                         Code = "90",
-                        SubParentId = null
+                        SubParentId = null, RecById = IdConstants.AdminUser
                     },
                     new()
                     {
@@ -100,7 +107,7 @@ public class MigrationController : Controller
                         ParentId = CoaConstants.Liabilities,
                         LedgerName = "Current Liabilities",
                         Code = "60",
-                        SubParentId = null
+                        SubParentId = null, RecById = IdConstants.AdminUser
                     },
                     new()
                     {
@@ -108,7 +115,7 @@ public class MigrationController : Controller
                         ParentId = CoaConstants.Liabilities,
                         LedgerName = "Other Liabilities",
                         Code = "70",
-                        SubParentId = null
+                        SubParentId = null, RecById = IdConstants.AdminUser
                     },
                     new()
                     {
@@ -116,7 +123,7 @@ public class MigrationController : Controller
                         ParentId = CoaConstants.Income,
                         LedgerName = "Other Income",
                         Code = "160.1",
-                        SubParentId = null
+                        SubParentId = null, RecById = IdConstants.AdminUser
                     },
                     new()
                     {
@@ -124,7 +131,7 @@ public class MigrationController : Controller
                         ParentId = CoaConstants.Income,
                         LedgerName = "Investment Interest",
                         Code = "160.2",
-                        SubParentId = null
+                        SubParentId = null, RecById = IdConstants.AdminUser
                     },
                     new()
                     {
@@ -132,7 +139,7 @@ public class MigrationController : Controller
                         ParentId = CoaConstants.Expenses,
                         LedgerName = "Other Expenses",
                         Code = "150.1",
-                        SubParentId = null
+                        SubParentId = null, RecById = IdConstants.AdminUser
                     },
                     new()
                     {
@@ -140,7 +147,7 @@ public class MigrationController : Controller
                         ParentId = CoaConstants.Expenses,
                         LedgerName = "Interest Expenses",
                         Code = "150.2",
-                        SubParentId = null
+                        SubParentId = null, RecById = IdConstants.AdminUser
                     },
                     new()
                     {
@@ -148,14 +155,13 @@ public class MigrationController : Controller
                         ParentId = null,
                         LedgerName = "Cash",
                         Code = "80.1",
-                        SubParentId = LedgerConstants.CashAccount
+                        SubParentId = LedgerConstants.CashAccount, RecById = IdConstants.AdminUser
                     }
                 };
-                foreach (var ledger in parentLedgers)
-                    await _uow.AddAsync(ledger);
-                await _uow.SaveChangesAsync();
+                await _uow.BulkInsertAsync(parentLedgers);
             }
 
+            scope.Complete();
             _toastNotification.AddSuccessToastMessage("Migration applied successfully.");
             return Redirect("/");
         }
@@ -166,7 +172,3 @@ public class MigrationController : Controller
         }
     }
 }
-
-
-
-

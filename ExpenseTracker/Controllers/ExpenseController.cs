@@ -1,8 +1,10 @@
 using ExpenseTracker.Data;
 using ExpenseTracker.Dtos;
+using ExpenseTracker.Enums;
 using ExpenseTracker.Interface;
 using ExpenseTracker.Manager;
 using ExpenseTracker.Providers;
+using ExpenseTracker.Providers.Interfaces;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using NToastNotify;
@@ -18,16 +20,18 @@ public class ExpenseController : Controller
     private readonly IBalanceProvider _balanceProvider;
     private readonly IAccTransactionManager _accTransactionManager;
     private readonly DropdownProvider _dropdownProvider;
+    private readonly ICurrentUserProvider _currentUserProvider;
 
     public ExpenseController(IExpenseService expenseService, IToastNotification toastNotification,
         IBalanceProvider balanceProvider, IAccTransactionManager accTransactionManager,
-        DropdownProvider dropdownProvider)
+        DropdownProvider dropdownProvider, ICurrentUserProvider currentUserProvider)
     {
         _expenseService = expenseService;
         _toastNotification = toastNotification;
         _balanceProvider = balanceProvider;
         _accTransactionManager = accTransactionManager;
         _dropdownProvider = dropdownProvider;
+        _currentUserProvider = currentUserProvider;
     }
 
     [HttpGet]
@@ -69,12 +73,15 @@ public class ExpenseController : Controller
                 return View(nvm);
             }
 
+            var cu = await _currentUserProvider.GetCurrentUser();
+
             var expense = new NewExpenseDto
             {
                 LedgerId = vm.ExpenseLedger,
                 FromLedgerId = vm.ExpenseFromLedger,
                 Amount = vm.Amount,
                 TxnDate = vm.TxnDate,
+                User = cu
             };
 
             var accTrans =
@@ -88,8 +95,8 @@ public class ExpenseController : Controller
                     IsJv = false,
                     Details = new List<TransactionDetailDto>()
                     {
-                        new() { IsDr = true, Amount = vm.Amount, LedgerID = vm.ExpenseLedger },
-                        new() { IsDr = false, Amount = vm.Amount, LedgerID = vm.ExpenseFromLedger }
+                        new() { DrCr = DrCrEnum.Debit, Amount = vm.Amount, LedgerID = vm.ExpenseLedger },
+                        new() { DrCr = DrCrEnum.Credit, Amount = vm.Amount, LedgerID = vm.ExpenseFromLedger }
                     }
                 };
 

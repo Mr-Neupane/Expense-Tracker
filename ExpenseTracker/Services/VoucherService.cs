@@ -46,16 +46,16 @@ public class VoucherService : IVoucherService
             RecStatus = RecordStatusConstants.Active,
             RecDate = DateTime.Now.ToUniversalTime(),
             Status = Status.Active,
-            RecById = UserConstants.AdminUser,
+            RecById = dto.User.Id,
             TransactionDetails = dto.Details.Select(d => new TransactionDetail
             {
                 LedgerId = d.LedgerID,
-                DrAmount = d.IsDr ? d.Amount : 0,
-                CrAmount = !d.IsDr ? d.Amount : 0,
-                DrCr = d.IsDr ? DrCrConstants.Dr : DrCrConstants.Cr,
+                DrAmount = d.DrCr == DrCrEnum.Debit ? d.Amount : 0,
+                CrAmount = d.DrCr==DrCrEnum.Credit? d.Amount : 0,
+                DrCr = d.DrCr,
                 RecStatus = RecordStatusConstants.Active,
                 Status = Status.Active,
-                RecById = UserConstants.AdminUser
+                RecById = dto.User.Id
             }).ToList()
         };
         await _uow.AddAsync(txn);
@@ -87,7 +87,7 @@ public class VoucherService : IVoucherService
         return accTransactionRepo;
     }
 
-    public async Task ReverseTransactionAsync(int transactionId)
+    public async Task ReverseTransactionAsync(int transactionId, User cu)
     {
         var transaction = await _txnRepo.SingleOrDefaultAsync(x => x.Id == transactionId);
         if (transaction != null)
@@ -95,7 +95,7 @@ public class VoucherService : IVoucherService
             using (var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
             {
                 var txn = await _txnDetailGenericRepo.GetAsync(t => t.TransactionId == transactionId);
-                var revTxn = await RecordReverseTransactionAsync(transactionId);
+                var revTxn = await RecordReverseTransactionAsync(transactionId,cu);
                 {
                     transaction.Status = Status.Reversed;
                     transaction.IsReversed = true;
@@ -113,7 +113,7 @@ public class VoucherService : IVoucherService
         }
     }
 
-    private async Task<Transaction> RecordReverseTransactionAsync(int transactionId)
+    private async Task<Transaction> RecordReverseTransactionAsync(int transactionId, User cu)
     {
         var tQuery = _txnRepo.GetBaseQueryable();
 
@@ -152,17 +152,17 @@ public class VoucherService : IVoucherService
                 RecStatus = RecordStatusConstants.Active,
                 Status = Status.Active,
                 RecDate = DateTime.UtcNow,
-                RecById = UserConstants.AdminUser,
+                RecById = cu.Id,
                 TransactionDetails = txnDetail.Select(x => new TransactionDetail
                 {
                     LedgerId = x.LedgerId,
                     DrAmount = x.CrAmount,
                     CrAmount = x.DrAmount,
-                    DrCr = x.DrCr != DrCrConstants.Dr ? DrCrConstants.Cr : DrCrConstants.Dr,
+                    DrCr = x.DrCr != DrCrEnum.Debit ?  DrCrEnum.Credit:  DrCrEnum.Debit,
                     RecStatus = RecordStatusConstants.Active,
                     Status = Status.Active,
                     RecDate = DateTime.UtcNow,
-                    RecById = UserConstants.AdminUser,
+                    RecById = cu.Id,
                 }).ToList()
             };
             await _uow.AddAsync(newTxn);

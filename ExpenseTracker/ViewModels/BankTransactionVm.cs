@@ -7,7 +7,7 @@ public class BankTransactionVm : BaseVm
 {
     public int BankId { get; set; }
     public decimal Amount { get; set; }
-    public string Remarks { get; set; }
+    public string Remarks { get; set; } = string.Empty;
     public string Type { get; set; }
 
     public SelectList BankList { get; set; }

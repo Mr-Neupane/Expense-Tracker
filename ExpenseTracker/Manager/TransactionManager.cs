@@ -43,7 +43,7 @@ public class AccTransactionManager :IAccTransactionManager
             Remarks = accTransaction.Remarks,
             IsJv = accTransaction.IsJv,
             Details = accTransaction.Details,
-            RecBy = cu.Id
+            User = cu
         });
         return accTxn;
     }
@@ -51,104 +51,96 @@ public class AccTransactionManager :IAccTransactionManager
     public async Task RecordBankTransaction(BankTransactionDto dto, AccTransactionDto accTransaction)
     {
         var cu = await _currentUserProvider.GetCurrentUser();
-        using (var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
+        using var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
+        var bankTransaction = new BankTransactionDto
         {
-            var bankTransaction = new BankTransactionDto
-            {
-                BankId = dto.BankId,
-                TxnDate = dto.TxnDate,
-                Amount = dto.Amount,
-                Type = dto.Type,
-                Remarks = dto.Remarks,
-                User=cu
-            };
-            var bankTxn = await _bankService.RecordBankTransactionAsync(bankTransaction);
-            var accTxn = await RecordVoucher(accTransaction, bankTxn.Id);
-            await _bankService.UpdateAccountingTransactionIdInBankTransactionAsync(bankTxn.Id, accTxn.Id);
-            await _bankService.UpdateRemainingBalanceInBankAsync(dto.BankId);
-            scope.Complete();
-        }
+            BankId = dto.BankId,
+            TxnDate = dto.TxnDate,
+            Amount = dto.Amount,
+            Type = dto.Type,
+            Remarks = dto.Remarks,
+            User=cu
+        };
+        var bankTxn = await _bankService.RecordBankTransactionAsync(bankTransaction);
+        var accTxn = await RecordVoucher(accTransaction, bankTxn.Id);
+        await _bankService.UpdateAccountingTransactionIdInBankTransactionAsync(bankTxn.Id, accTxn.Id);
+        await _bankService.UpdateRemainingBalanceInBankAsync(dto.BankId);
+        scope.Complete();
     }
 
 
     public async Task RecordExpenseTransaction(NewExpenseDto dto, AccTransactionDto txnDto)
     {
-        using (var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
-        {
-            var expense = await _expenseService.RecordExpenseAsync(dto);
+        using var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
+        var expense = await _expenseService.RecordExpenseAsync(dto);
 
-            var accTrans = await RecordVoucher(txnDto, expense.Id);
-            var bankId = await _provider.GetBankIdByLedgerId(dto.FromLedgerId);
-            if (bankId != 0)
+        var accTrans = await RecordVoucher(txnDto, expense.Id);
+        var bankId = await _provider.GetBankIdByLedgerId(dto.FromLedgerId);
+        if (bankId != 0)
+        {
+            var bankTransaction = await _bankService.RecordBankTransactionAsync(new BankTransactionDto
             {
-                var bankTransaction = await _bankService.RecordBankTransactionAsync(new BankTransactionDto
-                {
-                    BankId = bankId ?? 0,
-                    TxnDate = dto.TxnDate,
-                    Amount = dto.Amount,
-                    Type = TransactionTypeConstants.Withdraw,
-                    Remarks = txnDto.Remarks,
-                });
-                await _bankService.UpdateAccountingTransactionIdInBankTransactionAsync(bankTransaction.Id,
-                    accTrans.Id);
-                await _bankService.UpdateRemainingBalanceInBankAsync(bankTransaction.BankId);
+                BankId = bankId ?? 0,
+                TxnDate = dto.TxnDate,
+                Amount = dto.Amount,
+                Type = TransactionTypeConstants.Withdraw,
+                Remarks = txnDto.Remarks,
+            });
+            await _bankService.UpdateAccountingTransactionIdInBankTransactionAsync(bankTransaction.Id,
+                accTrans.Id);
+            await _bankService.UpdateRemainingBalanceInBankAsync(bankTransaction.BankId);
                 
-            }
-            scope.Complete();
         }
+        scope.Complete();
     }
 
     public async Task RecordIncomeTransaction(IncomeDto idto, AccTransactionDto dto)
     {
-        using (var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
+        using var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
+        var income = await _incomeService.RecordIncomeAsync(idto);
+        var transaction = await RecordVoucher(dto, income.Id);
+
+
+        var bankId = await _provider.GetBankIdByLedgerId(idto.FromLedgerid);
+        if (bankId != 0)
         {
-            var income = await _incomeService.RecordIncomeAsync(idto);
-            var transaction = await RecordVoucher(dto, income.Id);
-
-
-            var bankId = await _provider.GetBankIdByLedgerId(idto.FromLedgerid);
-            if (bankId != 0)
+            var bankTransaction = new BankTransactionDto
             {
-                var bankTransaction = new BankTransactionDto
-                {
-                    BankId = bankId ?? 0,
-                    TxnDate = dto.TxnDate,
-                    Amount = dto.Amount,
-                    Type = TransactionTypeConstants.Deposit,
-                    Remarks = dto.Remarks, User = idto.User
-                };
-                await _bankService.RecordBankTransactionAsync(bankTransaction);
-                await _bankService.UpdateAccountingTransactionIdInBankTransactionAsync(bankTransaction.Id,
-                    transaction.Id);
+                BankId = bankId ?? 0,
+                TxnDate = dto.TxnDate,
+                Amount = dto.Amount,
+                Type = TransactionTypeConstants.Deposit,
+                Remarks = dto.Remarks, User = idto.User
+            };
+            await _bankService.RecordBankTransactionAsync(bankTransaction);
+            await _bankService.UpdateAccountingTransactionIdInBankTransactionAsync(bankTransaction.Id,
+                transaction.Id);
                 
-            }
-            scope.Complete();
         }
+        scope.Complete();
     }
 
     public async Task RecordLiabilityTransaction(LiabilityDto liDto, AccTransactionDto txnDto)
     {
-        using (var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
+        using var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
+        var liability = await _liabilityService.RecordLiabilityAsync(liDto);
+        var accTransaction = await RecordVoucher(txnDto, liability.Id);
+
+        if (liDto.BankId != 0)
         {
-            var liability = await _liabilityService.RecordLiabilityAsync(liDto);
-            var accTransaction = await RecordVoucher(txnDto, liability.Id);
-
-            if (liDto.BankId != 0)
+            var bankTransaction = await _bankService.RecordBankTransactionAsync(new BankTransactionDto
             {
-                var bankTransaction = await _bankService.RecordBankTransactionAsync(new BankTransactionDto
-                {
-                    BankId = liDto.BankId,
-                    LedgerId = 0,
-                    TxnDate = liDto.TxnDate,
-                    Amount = liDto.Amount,
-                    Type = TransactionTypeConstants.Deposit,
-                    Remarks = liDto.Remarks,
-                });
-                await _bankService.UpdateAccountingTransactionIdInBankTransactionAsync(bankTransaction.Id,
-                    accTransaction.Id);
-            }
-
-            scope.Complete();
+                BankId = liDto.BankId,
+                LedgerId = 0,
+                TxnDate = liDto.TxnDate,
+                Amount = liDto.Amount,
+                Type = TransactionTypeConstants.Deposit,
+                Remarks = liDto.Remarks,
+            });
+            await _bankService.UpdateAccountingTransactionIdInBankTransactionAsync(bankTransaction.Id,
+                accTransaction.Id);
         }
+
+        scope.Complete();
     }
 }

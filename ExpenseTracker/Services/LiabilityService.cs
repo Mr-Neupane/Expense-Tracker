@@ -36,7 +36,7 @@ public class LiabilityService : ILiabilityService
             RecDate = DateTime.Now.ToUniversalTime(),
             RecStatus = RecordStatusConstants.Active,
             Status = Status.Active,
-            RecById = UserConstants.AdminUser
+            RecById = IdConstants.AdminUser
         };
         await _uow.AddAsync(liability);
         await _uow.SaveChangesAsync();

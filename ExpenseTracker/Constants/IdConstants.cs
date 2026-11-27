@@ -1,6 +1,7 @@
 namespace ExpenseTracker.Constants;
 
-public static class UserConstants
+public class IdConstants
 {
     public const int AdminUser = -1;
+    
 }

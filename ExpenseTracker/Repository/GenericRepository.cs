@@ -7,12 +7,10 @@ namespace ExpenseTracker.Repository;
 
 public class GenericRepository<T> : IGenericRepository<T> where T : class, IEntity
 {
-    protected readonly ApplicationDbContext Context;
-    protected readonly DbSet<T> DbSet;
+    private readonly DbSet<T> DbSet;
 
-    public GenericRepository(ApplicationDbContext context)
+    protected GenericRepository(ApplicationDbContext context)
     {
-        Context = context;
         DbSet = context.Set<T>();
     }
 
@@ -20,11 +18,15 @@ public class GenericRepository<T> : IGenericRepository<T> where T : class, IEnti
     {
         return DbSet;
     }
-
-    public async Task<T> FindOrThrowAsync(int id)
+ public async Task<T> FindOrThrowAsync(int id)
     {
         var entity = await DbSet.FindAsync(id);
         return entity ?? throw new KeyNotFoundException($"{typeof(T).Name} with id {id} not found");
+    }
+    public async Task<T> FindOrThrowAsync(Expression<Func<T, bool>> predicate)
+    {
+        return await DbSet.FirstOrDefaultAsync(predicate) ??
+               throw new KeyNotFoundException($"{typeof(T).Name} not found");
     }
 
     public async Task<List<T>> GetAllAsync()

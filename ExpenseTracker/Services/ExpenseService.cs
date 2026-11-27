@@ -36,7 +36,7 @@ public class ExpenseService : IExpenseService
             RecDate = DateTime.Now.ToUniversalTime(),
             RecStatus = RecordStatusConstants.Active,
             Status = Status.Active,
-            RecById = UserConstants.AdminUser,
+            RecById = dto.User.Id,
         };
         await _uow.AddAsync(expense);
         await _uow.SaveChangesAsync();

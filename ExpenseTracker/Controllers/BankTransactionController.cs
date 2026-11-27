@@ -1,8 +1,10 @@
 using ExpenseTracker.Constants;
 using ExpenseTracker.Dtos;
+using ExpenseTracker.Enums;
 using ExpenseTracker.ExtMethods;
 using ExpenseTracker.Manager;
 using ExpenseTracker.Providers;
+using ExpenseTracker.Providers.Interfaces;
 using ExpenseTracker.Repository;
 using ExpenseTracker.ViewModels;
 using Microsoft.AspNetCore.Mvc;
@@ -22,11 +24,12 @@ public class BankTransactionController : Controller
     private readonly IBalanceProvider _balanceProvider;
     private readonly IBankRepo _bankRepo;
     private readonly IBankTransactionRepo _bankTransactionRepo;
+    private readonly ICurrentUserProvider _currentUserProvider;
 
     public BankTransactionController(IToastNotification toastNotification,
         ReverseTransactionManager reverseTransactionManager,
         IAccTransactionManager accTransactionManager, IProvider provider, IBalanceProvider balanceProvider,
-        DropdownProvider dropdownProvider, IBankRepo bankRepo, IBankTransactionRepo bankTransactionRepo)
+        DropdownProvider dropdownProvider, IBankRepo bankRepo, IBankTransactionRepo bankTransactionRepo, ICurrentUserProvider currentUserProvider)
     {
         _toastNotification = toastNotification;
         _reverseTransactionManager = reverseTransactionManager;
@@ -36,6 +39,7 @@ public class BankTransactionController : Controller
         _dropdownProvider = dropdownProvider;
         _bankRepo = bankRepo;
         _bankTransactionRepo = bankTransactionRepo;
+        _currentUserProvider = currentUserProvider;
     }
 
     [HttpGet]
@@ -80,11 +84,11 @@ public class BankTransactionController : Controller
                         {
                             new()
                             {
-                                LedgerID = vm.Type == "Deposit" ? bankLedgerId : LedgerConstants.Cash, IsDr = true, Amount = vm.Amount
+                                LedgerID = vm.Type == "Deposit" ? bankLedgerId : LedgerConstants.Cash, DrCr = DrCrEnum.Debit, Amount = vm.Amount
                             },
                             new()
                             {
-                                LedgerID = vm.Type == "Withdraw" ? bankLedgerId : LedgerConstants.Cash, IsDr = false, Amount = vm.Amount
+                                LedgerID = vm.Type == "Withdraw" ? bankLedgerId : LedgerConstants.Cash, DrCr = DrCrEnum.Credit, Amount = vm.Amount
                             },
                         }
                     };
@@ -112,7 +116,7 @@ public class BankTransactionController : Controller
         catch (Exception e)
         {
             _toastNotification.AddErrorToastMessage($"Issue recording {vm.Type.ToLower()}." + e.Message);
-            return View();
+            return RedirectToAction(nameof(BankDepositandWithdraw));
         }
     }
 
@@ -142,7 +146,8 @@ public class BankTransactionController : Controller
             }
             else
             {
-                await _reverseTransactionManager.ReverseBankTransaction(id, transactionid, bankId);
+                var cu = await _currentUserProvider.GetCurrentUser();
+                await _reverseTransactionManager.ReverseBankTransaction(id, transactionid, bankId,cu);
                 _toastNotification.AddSuccessToastMessage("Bank " + type.ToLower() +
                                                           " reverse transaction completed");
             }

@@ -1,4 +1,6 @@
-﻿namespace ExpenseTracker.Dtos;
+﻿using ExpenseTracker.Models;
+
+namespace ExpenseTracker.Dtos;
 
 public class NewExpenseDto
 {
@@ -7,6 +9,7 @@ public class NewExpenseDto
     public int FromLedgerId { get; set; }
     public decimal Amount { get; set; }
     public DateTime TxnDate { get; set; }
+    public User User{get; set;}
 }
 
 public class ExpenseReportDto

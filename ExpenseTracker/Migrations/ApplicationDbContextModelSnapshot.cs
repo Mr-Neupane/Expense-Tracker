@@ -375,47 +375,6 @@ namespace ExpenseTracker.Migrations
                     b.ToTable("liability", "accounting");
                 });
 
-            modelBuilder.Entity("ExpenseTracker.Models.Role", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasColumnName("id");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("Description")
-                        .HasColumnType("text")
-                        .HasColumnName("description");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("name");
-
-                    b.Property<int>("RecById")
-                        .HasColumnType("integer")
-                        .HasColumnName("rec_by_id");
-
-                    b.Property<DateTime>("RecDate")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("rec_date");
-
-                    b.Property<char>("RecStatus")
-                        .HasColumnType("character(1)")
-                        .HasColumnName("rec_status");
-
-                    b.Property<int>("Status")
-                        .HasColumnType("integer")
-                        .HasColumnName("status");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("RecById");
-
-                    b.ToTable("roles", "public");
-                });
-
             modelBuilder.Entity("ExpenseTracker.Models.Transaction", b =>
                 {
                     b.Property<int>("Id")
@@ -503,8 +462,8 @@ namespace ExpenseTracker.Migrations
                         .HasColumnType("numeric")
                         .HasColumnName("dr_amount");
 
-                    b.Property<char>("DrCr")
-                        .HasColumnType("character(1)")
+                    b.Property<int>("DrCr")
+                        .HasColumnType("integer")
                         .HasColumnName("dr_cr");
 
                     b.Property<int>("LedgerId")
@@ -556,7 +515,7 @@ namespace ExpenseTracker.Migrations
                         .HasColumnType("text")
                         .HasColumnName("password_hash");
 
-                    b.Property<int>("RecById")
+                    b.Property<int?>("RecById")
                         .HasColumnType("integer")
                         .HasColumnName("rec_by_id");
 
@@ -582,50 +541,6 @@ namespace ExpenseTracker.Migrations
                     b.HasIndex("RecById");
 
                     b.ToTable("users", "public");
-                });
-
-            modelBuilder.Entity("ExpenseTracker.Models.UserRole", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasColumnName("id");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<int>("RecById")
-                        .HasColumnType("integer")
-                        .HasColumnName("rec_by_id");
-
-                    b.Property<DateTime>("RecDate")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("rec_date");
-
-                    b.Property<char>("RecStatus")
-                        .HasColumnType("character(1)")
-                        .HasColumnName("rec_status");
-
-                    b.Property<int>("RoleId")
-                        .HasColumnType("integer")
-                        .HasColumnName("role_id");
-
-                    b.Property<int>("Status")
-                        .HasColumnType("integer")
-                        .HasColumnName("status");
-
-                    b.Property<int>("UserId")
-                        .HasColumnType("integer")
-                        .HasColumnName("user_id");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("RecById");
-
-                    b.HasIndex("RoleId");
-
-                    b.HasIndex("UserId");
-
-                    b.ToTable("user_roles", "public");
                 });
 
             modelBuilder.Entity("ExpenseTracker.Models.Bank", b =>
@@ -713,17 +628,6 @@ namespace ExpenseTracker.Migrations
                     b.Navigation("RecBy");
                 });
 
-            modelBuilder.Entity("ExpenseTracker.Models.Role", b =>
-                {
-                    b.HasOne("ExpenseTracker.Models.User", "RecBy")
-                        .WithMany()
-                        .HasForeignKey("RecById")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("RecBy");
-                });
-
             modelBuilder.Entity("ExpenseTracker.Models.Transaction", b =>
                 {
                     b.HasOne("ExpenseTracker.Models.User", "RecBy")
@@ -758,38 +662,9 @@ namespace ExpenseTracker.Migrations
                 {
                     b.HasOne("ExpenseTracker.Models.User", "RecBy")
                         .WithMany()
-                        .HasForeignKey("RecById")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .HasForeignKey("RecById");
 
                     b.Navigation("RecBy");
-                });
-
-            modelBuilder.Entity("ExpenseTracker.Models.UserRole", b =>
-                {
-                    b.HasOne("ExpenseTracker.Models.User", "RecBy")
-                        .WithMany()
-                        .HasForeignKey("RecById")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("ExpenseTracker.Models.Role", "Role")
-                        .WithMany()
-                        .HasForeignKey("RoleId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("ExpenseTracker.Models.User", "User")
-                        .WithMany()
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("RecBy");
-
-                    b.Navigation("Role");
-
-                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("ExpenseTracker.Models.Transaction", b =>

@@ -7,7 +7,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace ExpenseTracker.Migrations
 {
     /// <inheritdoc />
-    public partial class InitialCreate : Migration
+    public partial class Initial : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -32,7 +32,7 @@ namespace ExpenseTracker.Migrations
                     password_hash = table.Column<string>(type: "text", nullable: false),
                     rec_status = table.Column<char>(type: "character(1)", nullable: false),
                     status = table.Column<int>(type: "integer", nullable: false),
-                    rec_by_id = table.Column<int>(type: "integer", nullable: false),
+                    rec_by_id = table.Column<int>(type: "integer", nullable: true),
                     rec_date = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
                 },
                 constraints: table =>
@@ -43,8 +43,7 @@ namespace ExpenseTracker.Migrations
                         column: x => x.rec_by_id,
                         principalSchema: "public",
                         principalTable: "users",
-                        principalColumn: "id",
-                        onDelete: ReferentialAction.Cascade);
+                        principalColumn: "id");
                 });
 
             migrationBuilder.CreateTable(
@@ -218,32 +217,6 @@ namespace ExpenseTracker.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "roles",
-                schema: "public",
-                columns: table => new
-                {
-                    id = table.Column<int>(type: "integer", nullable: false)
-                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    name = table.Column<string>(type: "text", nullable: false),
-                    description = table.Column<string>(type: "text", nullable: true),
-                    rec_status = table.Column<char>(type: "character(1)", nullable: false),
-                    status = table.Column<int>(type: "integer", nullable: false),
-                    rec_by_id = table.Column<int>(type: "integer", nullable: false),
-                    rec_date = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_roles", x => x.id);
-                    table.ForeignKey(
-                        name: "FK_roles_users_rec_by_id",
-                        column: x => x.rec_by_id,
-                        principalSchema: "public",
-                        principalTable: "users",
-                        principalColumn: "id",
-                        onDelete: ReferentialAction.Cascade);
-                });
-
-            migrationBuilder.CreateTable(
                 name: "transactions",
                 schema: "accounting",
                 columns: table => new
@@ -312,46 +285,6 @@ namespace ExpenseTracker.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "user_roles",
-                schema: "public",
-                columns: table => new
-                {
-                    id = table.Column<int>(type: "integer", nullable: false)
-                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    user_id = table.Column<int>(type: "integer", nullable: false),
-                    role_id = table.Column<int>(type: "integer", nullable: false),
-                    rec_status = table.Column<char>(type: "character(1)", nullable: false),
-                    status = table.Column<int>(type: "integer", nullable: false),
-                    rec_by_id = table.Column<int>(type: "integer", nullable: false),
-                    rec_date = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_user_roles", x => x.id);
-                    table.ForeignKey(
-                        name: "FK_user_roles_roles_role_id",
-                        column: x => x.role_id,
-                        principalSchema: "public",
-                        principalTable: "roles",
-                        principalColumn: "id",
-                        onDelete: ReferentialAction.Cascade);
-                    table.ForeignKey(
-                        name: "FK_user_roles_users_rec_by_id",
-                        column: x => x.rec_by_id,
-                        principalSchema: "public",
-                        principalTable: "users",
-                        principalColumn: "id",
-                        onDelete: ReferentialAction.Cascade);
-                    table.ForeignKey(
-                        name: "FK_user_roles_users_user_id",
-                        column: x => x.user_id,
-                        principalSchema: "public",
-                        principalTable: "users",
-                        principalColumn: "id",
-                        onDelete: ReferentialAction.Cascade);
-                });
-
-            migrationBuilder.CreateTable(
                 name: "transaction_details",
                 schema: "accounting",
                 columns: table => new
@@ -362,7 +295,7 @@ namespace ExpenseTracker.Migrations
                     ledger_id = table.Column<int>(type: "integer", nullable: false),
                     dr_amount = table.Column<decimal>(type: "numeric", nullable: false),
                     cr_amount = table.Column<decimal>(type: "numeric", nullable: false),
-                    dr_cr = table.Column<char>(type: "character(1)", nullable: false),
+                    dr_cr = table.Column<int>(type: "integer", nullable: false),
                     rec_status = table.Column<char>(type: "character(1)", nullable: false),
                     status = table.Column<int>(type: "integer", nullable: false),
                     rec_by_id = table.Column<int>(type: "integer", nullable: false),
@@ -436,12 +369,6 @@ namespace ExpenseTracker.Migrations
                 column: "rec_by_id");
 
             migrationBuilder.CreateIndex(
-                name: "IX_roles_rec_by_id",
-                schema: "public",
-                table: "roles",
-                column: "rec_by_id");
-
-            migrationBuilder.CreateIndex(
                 name: "IX_transaction_details_rec_by_id",
                 schema: "accounting",
                 table: "transaction_details",
@@ -458,24 +385,6 @@ namespace ExpenseTracker.Migrations
                 schema: "accounting",
                 table: "transactions",
                 column: "rec_by_id");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_user_roles_rec_by_id",
-                schema: "public",
-                table: "user_roles",
-                column: "rec_by_id");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_user_roles_role_id",
-                schema: "public",
-                table: "user_roles",
-                column: "role_id");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_user_roles_user_id",
-                schema: "public",
-                table: "user_roles",
-                column: "user_id");
 
             migrationBuilder.CreateIndex(
                 name: "IX_users_rec_by_id",
@@ -516,20 +425,12 @@ namespace ExpenseTracker.Migrations
                 schema: "accounting");
 
             migrationBuilder.DropTable(
-                name: "user_roles",
-                schema: "public");
-
-            migrationBuilder.DropTable(
                 name: "ledger",
                 schema: "accounting");
 
             migrationBuilder.DropTable(
                 name: "transactions",
                 schema: "accounting");
-
-            migrationBuilder.DropTable(
-                name: "roles",
-                schema: "public");
 
             migrationBuilder.DropTable(
                 name: "users",

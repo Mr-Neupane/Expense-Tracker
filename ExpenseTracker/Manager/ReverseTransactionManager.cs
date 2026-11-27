@@ -1,5 +1,6 @@
 using System.Transactions;
 using ExpenseTracker.Interface;
+using ExpenseTracker.Models;
 using ExpenseTracker.ViewModels.Interface;
 
 namespace ExpenseTracker.Manager;
@@ -22,57 +23,55 @@ public class ReverseTransactionManager
         _liabilityService = liabilityService;
     }
 
-    private async Task ReverseAccountingTransaction(int transactionId)
+    private async Task ReverseAccountingTransaction(int transactionId, User cu)
     {
-        await _voucherService.ReverseTransactionAsync(transactionId);
+        await _voucherService.ReverseTransactionAsync(transactionId,cu);
     }
 
-    public async Task ReverseBankTransaction(int id, int transactionId, int bankId)
+    public async Task ReverseBankTransaction(int id, int transactionId, int bankId, User cu)
+    {
+        using var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
+        await ReverseAccountingTransaction(transactionId,cu);
+        await _bankService.ReverseBankTransactionAsync(id, transactionId);
+        await _bankService.UpdateRemainingBalanceInBankAsync(bankId);
+        scope.Complete();
+    }
+
+    public async Task ReverseIncomeTransaction(int id, int transactionId,User cu)
     {
         using (var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
         {
-            await ReverseAccountingTransaction(transactionId);
-            await _bankService.ReverseBankTransactionAsync(id, transactionId);
-            await _bankService.UpdateRemainingBalanceInBankAsync(bankId);
-            scope.Complete();
-        }
-    }
-
-    public async Task ReverseIncomeTransaction(int id, int transactionId)
-    {
-        using (var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
-        {
-            await ReverseAccountingTransaction(transactionId);
+            await ReverseAccountingTransaction(transactionId,cu);
             await _incomeService.ReverseIncomeAsync(id);
             scope.Complete();
         }
     }
 
-    public async Task ReverseLiabilityTransaction(int id, int transactionId)
+    public async Task ReverseLiabilityTransaction(int id, int transactionId,User cu)
     {
         using (var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
         {
-            await ReverseAccountingTransaction(transactionId);
+            await ReverseAccountingTransaction(transactionId,cu);
             await _liabilityService.ReverseLiabilityTransactionAsync(id);
             scope.Complete();
         }
     }
 
-    public async Task ReverseExpenseTransaction(int id, int transactionId)
+    public async Task ReverseExpenseTransaction(int id, int transactionId,User cu)
     {
         using (var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
         {
-            await ReverseAccountingTransaction(transactionId);
+            await ReverseAccountingTransaction(transactionId,cu);
             await _expenseService.ReverseRecordedExpenseAsync(id);
             scope.Complete();
         }
     }
 
-    public async Task ReverseJournalTransaction(int transactionId)
+    public async Task ReverseJournalTransaction(int transactionId,User cu)
     {
         using (var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
         {
-            await ReverseAccountingTransaction(transactionId);
+            await ReverseAccountingTransaction(transactionId,cu);
             scope.Complete();
         }
     }

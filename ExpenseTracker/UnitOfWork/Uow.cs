@@ -55,6 +55,15 @@ public class Uow : IUow
     {
         await _context.Set<T>().AddAsync(entity);
     }
+    public async Task BulkInsertAsync<T>(List<T> entity) where T : class, IEntity
+    {
+        await _context.Set<T>().AddRangeAsync(entity);
+        await _context.SaveChangesAsync();
+    }
+    public void  Create<T>(T entity) where T : class, IEntity
+    {
+         _context.Set<T>().Add(entity);
+    }
 
     public void Update<T>(T entity) where T : class, IEntity
     {

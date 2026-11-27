@@ -1,11 +1,13 @@
-using System.Transactions;
+﻿using System.Transactions;
 using ExpenseTracker.Constants;
 using ExpenseTracker.Dtos;
+using ExpenseTracker.Enums;
 using ExpenseTracker.Interface;
 using ExpenseTracker.Repository;
 using ExpenseTracker.Manager;
 using ExpenseTracker.Models;
 using ExpenseTracker.Providers;
+using ExpenseTracker.Providers.Interfaces;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using NToastNotify;
@@ -16,25 +18,26 @@ namespace ExpenseTracker.Controllers;
 
 public class VoucherController : Controller
 {
-    private readonly IAccountingTransactionRepo _txnRepo;
     private readonly IBankRepo _bankGenericRepo;
     private readonly IVoucherService _voucherService;
     private readonly ReverseTransactionManager _reverseTransactionManager;
     private readonly IToastNotification _toastNotification;
     private readonly DropdownProvider _dropdownProvider;
     private readonly IBankService _bankService;
+    private readonly ICurrentUserProvider _currentUserProvider;
 
-    public VoucherController(IAccountingTransactionRepo txnRepo, IBankRepo bankGenericRepo,
+    public VoucherController(IBankRepo bankGenericRepo,
         IVoucherService voucherService, ReverseTransactionManager reverseTransactionManager,
-        IToastNotification toastNotification, DropdownProvider dropdownProvider,         IBankService bankService)
+        IToastNotification toastNotification, DropdownProvider dropdownProvider, IBankService bankService,
+        ICurrentUserProvider currentUserProvider)
     {
-        _txnRepo = txnRepo;
         _bankGenericRepo = bankGenericRepo;
         _voucherService = voucherService;
         _reverseTransactionManager = reverseTransactionManager;
         _toastNotification = toastNotification;
         _dropdownProvider = dropdownProvider;
         _bankService = bankService;
+        _currentUserProvider = currentUserProvider;
     }
 
     public async Task<IActionResult> VoucherDetail(int transactionId)
@@ -100,6 +103,7 @@ public class VoucherController : Controller
     public IActionResult AddJv()
     {
         var model = new JournalVoucherVm();
+        model.VoucherDate = _currentUserProvider.GetLoginDate();
         model.Entries.Add(new JournalEntryVm());
         return View(model);
     }
@@ -109,55 +113,56 @@ public class VoucherController : Controller
     {
         try
         {
-            using (var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
-            {
-                var transaction = await _voucherService.RecordTransactionAsync(
-                    new AccTransactionDto
-                    {
-                        TxnDate = vm.VoucherDate,
-                        Amount = vm.Entries.Sum(d => d.DrAmount),
-                        Type = vm.Type,
-                        TypeId = 0,
-                        Remarks = vm.Remarks,
-                        IsJv = true,
-                        Details = vm.Entries.Select(e => new TransactionDetailDto
-                        {
-                            LedgerID = e.LedgerId, IsDr = e.DrAmount != 0,
-                            Amount = e.CrAmount != 0 ? e.CrAmount : e.DrAmount,
-                        }).ToList()
-                    });
-
-                foreach (var d in vm.Entries)
+            using var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
+            if (vm.Entries.All(x => x is { DrAmount: 0, CrAmount: 0 }))
+                throw new Exception("No transaction found to record");
+            var transaction = await _voucherService.RecordTransactionAsync(
+                new AccTransactionDto
                 {
-                    var bank = await _bankGenericRepo.SingleOrDefaultAsync(x => x.LedgerId == d.LedgerId);
-
-                    if (bank != null)
+                    TxnDate = vm.VoucherDate,
+                    Amount = vm.Entries.Sum(d => d.DrAmount),
+                    Type = vm.Type,
+                    TypeId = 0,
+                    Remarks = vm.Remarks,
+                    IsJv = true,
+                    Details = vm.Entries.Select(e => new TransactionDetailDto
                     {
-                        var bankTransDto =
-                            new BankTransactionDto
-                            {
-                                BankId = bank.Id,
-                                TxnDate = vm.VoucherDate,
-                                Amount = d.DrAmount == 0 ? d.CrAmount : d.DrAmount,
-                                Type = d.DrAmount != 0 ? TransactionTypeConstants.Deposit : TransactionTypeConstants.Withdraw,
-                                Remarks = vm.Narration,
-                            };
-                        var bankTxn = await _bankService.RecordBankTransactionAsync(bankTransDto);
-                        await _bankService.UpdateAccountingTransactionIdInBankTransactionAsync(bankTxn.Id,
-                            transaction.Id);
-                    }
-                }
+                        LedgerID = e.LedgerId, DrCr = e.DrAmount != 0 ? DrCrEnum.Debit : DrCrEnum.Credit,
+                        Amount = e.CrAmount != 0 ? e.CrAmount : e.DrAmount,
+                    }).ToList()
+                });
 
-                scope.Complete();
-
-                _toastNotification.AddSuccessToastMessage("Journal voucher added successfully");
-                return RedirectToAction("VoucherDetail", new { transactionid = transaction.Id });
+            foreach (var d in vm.Entries)
+            {
+                var bank = await _bankGenericRepo.FindOrThrowAsync(x => x.LedgerId == d.LedgerId);
+                    
+                    
+                var bankTransDto =
+                    new BankTransactionDto
+                    {
+                        BankId = bank.Id,
+                        TxnDate = vm.VoucherDate,
+                        Amount = d.DrAmount == 0 ? d.CrAmount : d.DrAmount,
+                        Type = d.DrAmount != 0
+                            ? TransactionTypeConstants.Deposit
+                            : TransactionTypeConstants.Withdraw,
+                        Remarks = vm.Narration,
+                    };
+                var bankTxn = await _bankService.RecordBankTransactionAsync(bankTransDto);
+                await _bankService.UpdateAccountingTransactionIdInBankTransactionAsync(bankTxn.Id,
+                    transaction.Id);
+                    
             }
+
+            scope.Complete();
+
+            _toastNotification.AddSuccessToastMessage("Journal voucher added successfully");
+            return RedirectToAction("VoucherDetail", new { transactionid = transaction.Id });
         }
         catch (Exception e)
         {
-            _toastNotification.AddErrorToastMessage("Issue creating voucher." + e.Message);
-            return View();
+            _toastNotification.AddErrorToastMessage(e.Message);
+            return RedirectToAction(nameof(AddJv));
         }
     }
 
@@ -166,20 +171,21 @@ public class VoucherController : Controller
         try
         {
             {
+                var cu = await _currentUserProvider.GetCurrentUser();
                 switch (type)
                 {
                     case "Expense":
-                        await _reverseTransactionManager.ReverseExpenseTransaction(typeId, transactionId);
+                        await _reverseTransactionManager.ReverseExpenseTransaction(typeId, transactionId,cu);
 
                         break;
                     case "Income":
-                        await _reverseTransactionManager.ReverseIncomeTransaction(typeId, transactionId);
+                        await _reverseTransactionManager.ReverseIncomeTransaction(typeId, transactionId,cu);
                         break;
                     case "Liability":
-                        await _reverseTransactionManager.ReverseLiabilityTransaction(typeId, transactionId);
+                        await _reverseTransactionManager.ReverseLiabilityTransaction(typeId, transactionId,cu);
                         break;
                     case "Journal Voucher":
-                        await _reverseTransactionManager.ReverseJournalTransaction(transactionId);
+                        await _reverseTransactionManager.ReverseJournalTransaction(transactionId,cu);
                         break;
                 }
 
@@ -194,7 +200,3 @@ public class VoucherController : Controller
         }
     }
 }
-
-
-
-
