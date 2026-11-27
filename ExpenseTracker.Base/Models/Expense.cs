@@ -1,0 +1,13 @@
+using System.ComponentModel.DataAnnotations.Schema;
+
+namespace ExpenseTracker.Models;
+
+[Table("expenses", Schema = "accounting")]
+public class Expense : BaseEntity
+{
+    public virtual Ledger Ledger { get; set; }
+    public int LedgerId { get; set; }
+    public decimal DrAmount { get; set; }
+    public decimal CrAmount { get; set; }
+    public DateTime TxnDate { get; set; }
+}

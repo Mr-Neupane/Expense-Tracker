@@ -1,0 +1,15 @@
+using ExpenseTracker.Dtos;
+using Microsoft.AspNetCore.Mvc.Rendering;
+
+namespace ExpenseTracker.ViewModels;
+
+public class AccountingTxnVm
+{
+    public DateTime DateFrom { get; set; }
+    public DateTime DateTo { get; set; }
+    public string TxnType { get; set; }
+
+    public int Status { get; set; }
+    public List<AccountingTransactionReportDto> AccountingTransactions { get; set; }
+    public SelectList TransactionsSelectList { get; set; }
+}
