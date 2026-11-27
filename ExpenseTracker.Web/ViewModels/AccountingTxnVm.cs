@@ -1,5 +1,4 @@
 using ExpenseTracker.Dtos;
-using ExpenseTracker.Models;
 using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace ExpenseTracker.ViewModels;

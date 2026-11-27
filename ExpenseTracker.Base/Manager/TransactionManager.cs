@@ -1,11 +1,10 @@
 using System.Transactions;
 using ExpenseTracker.Constants;
 using ExpenseTracker.Dtos;
-using ExpenseTracker.Interface;
 using ExpenseTracker.Models;
 using ExpenseTracker.Providers;
 using ExpenseTracker.Providers.Interfaces;
-using ExpenseTracker.ViewModels.Interface;
+using ExpenseTracker.Services.Interface;
 
 namespace ExpenseTracker.Manager;
 

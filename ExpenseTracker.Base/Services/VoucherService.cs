@@ -1,13 +1,12 @@
 ﻿using System.Transactions;
 using ExpenseTracker.Constants;
 using ExpenseTracker.Dtos;
-using ExpenseTracker.Interface;
 using ExpenseTracker.Repository;
 using ExpenseTracker.Models;
 using ExpenseTracker.UnitOfWork.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using ExpenseTracker.Enums;
-using ExpenseTracker.ViewModels.Interface;
+using ExpenseTracker.Services.Interface;
 
 namespace ExpenseTracker.Services;
 

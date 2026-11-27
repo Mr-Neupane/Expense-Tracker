@@ -1,10 +1,8 @@
 ﻿using ExpenseTracker.Constants;
 using ExpenseTracker.Dtos;
 using ExpenseTracker.Repository;
-using ExpenseTracker.Models;
 using Microsoft.EntityFrameworkCore;
 using ExpenseTracker.Enums;
-using ExpenseTracker.ViewModels;
 
 namespace ExpenseTracker.Providers;
 

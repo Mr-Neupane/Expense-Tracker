@@ -1,6 +1,5 @@
 ﻿using ExpenseTracker.Constants;
 using ExpenseTracker.Data;
-using ExpenseTracker.Interface;
 using ExpenseTracker.Repository;
 using ExpenseTracker.Manager;
 using ExpenseTracker.Manager.Interfaces;
@@ -16,8 +15,8 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Authorization;
 using Microsoft.EntityFrameworkCore;
 using ExpenseTracker.Middlewares;
+using ExpenseTracker.Services.Interface;
 using NToastNotify;
-using ExpenseTracker.ViewModels.Interface;
 
 namespace ExpenseTracker;
 

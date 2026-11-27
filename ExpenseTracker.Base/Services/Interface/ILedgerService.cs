@@ -1,8 +1,7 @@
 using ExpenseTracker.Dtos;
 using ExpenseTracker.Models;
-using ExpenseTracker.ViewModels;
 
-namespace ExpenseTracker.Interface;
+namespace ExpenseTracker.Services.Interface;
 
 public interface ILedgerService
 {

@@ -1,7 +1,7 @@
 ﻿using ExpenseTracker.Dtos;
 using ExpenseTracker.Models;
 
-namespace ExpenseTracker.Interface;
+namespace ExpenseTracker.Services.Interface;
 
 public interface IExpenseService
 {

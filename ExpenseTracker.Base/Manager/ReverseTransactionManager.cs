@@ -1,7 +1,6 @@
 using System.Transactions;
-using ExpenseTracker.Interface;
 using ExpenseTracker.Models;
-using ExpenseTracker.ViewModels.Interface;
+using ExpenseTracker.Services.Interface;
 
 namespace ExpenseTracker.Manager;
 

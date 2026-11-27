@@ -1,11 +1,10 @@
 using ExpenseTracker.Constants;
 using ExpenseTracker.Dtos;
 using ExpenseTracker.ExtMethods;
-using ExpenseTracker.Interface;
 using ExpenseTracker.Providers.Interfaces;
 using ExpenseTracker.Repository;
+using ExpenseTracker.Services.Interface;
 using ExpenseTracker.ViewModels;
-using ExpenseTracker.ViewModels.Interface;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using NToastNotify;

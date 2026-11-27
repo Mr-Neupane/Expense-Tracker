@@ -1,0 +1,15 @@
+namespace ExpenseTracker.Dtos;
+
+public class LedgerStatement
+{
+    public int TransactionID { get; set; }
+    public List<int> LedgerId { get; set; }
+    public string LedgerName { get; set; }
+    public decimal DrAmount { get; set; }
+    public string VoucherNo { get; set; }
+    public decimal CrAmount { get; set; }
+    public DateTime TxnDate { get; set; }
+    public decimal OpeningBalance { get; set; }
+    public decimal ClosingBalance { get; set; }
+    public List<LedgerStatementDto> StatementDtos { get; set; }
+}
