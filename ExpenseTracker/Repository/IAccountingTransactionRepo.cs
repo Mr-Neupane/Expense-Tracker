@@ -2,6 +2,6 @@ using ExpenseTracker.Models;
 
 namespace ExpenseTracker.Repository;
 
-public interface IAccountingTransactionRepo : IGenericRepository<Transaction>
+public interface IAccountingTransactionRepo : IGenericRepository<AccTransaction>
 {
 }

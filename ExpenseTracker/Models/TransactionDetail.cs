@@ -8,7 +8,7 @@ namespace ExpenseTracker.Models
     public class TransactionDetail : BaseEntity
     {
         [ForeignKey(nameof(TransactionId))]
-        public virtual Transaction Transaction { get; set; }
+        public virtual AccTransaction AccTransaction { get; set; }
         public int TransactionId { get; set; }
         public int LedgerId { get; set; }
         public decimal DrAmount { get; set; }

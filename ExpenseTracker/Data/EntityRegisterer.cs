@@ -12,7 +12,7 @@ public static class EntityRegisterer
             entity.Property(e => e.Id).ValueGeneratedNever();
         });
 
-        modelBuilder.Entity<Transaction>();
+        modelBuilder.Entity<AccTransaction>();
         modelBuilder.Entity<TransactionDetail>();
         modelBuilder.Entity<Expense>();
         modelBuilder.Entity<Income>();

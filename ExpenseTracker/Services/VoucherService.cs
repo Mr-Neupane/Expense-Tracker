@@ -8,7 +8,6 @@ using ExpenseTracker.UnitOfWork.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using ExpenseTracker.Enums;
 using ExpenseTracker.ViewModels.Interface;
-using Transaction = ExpenseTracker.Models.Transaction;
 
 namespace ExpenseTracker.Services;
 
@@ -31,10 +30,10 @@ public class VoucherService : IVoucherService
         _userGenericRepo = userGenericRepo;
     }
 
-    public async Task<Transaction> RecordTransactionAsync(AccTransactionDto dto)
+    public async Task<AccTransaction> RecordTransactionAsync(AccTransactionDto dto)
     {
         var voucherNo = GetVoucherNo(dto.IsJv);
-        var txn = new Transaction
+        var txn = new AccTransaction
         {
             TxnDate = dto.TxnDate.ToUniversalTime(),
             VoucherType = dto.IsJv ? VoucherType.Journal : VoucherType.Automatic,
@@ -113,7 +112,7 @@ public class VoucherService : IVoucherService
         }
     }
 
-    private async Task<Transaction> RecordReverseTransactionAsync(int transactionId, User cu)
+    private async Task<AccTransaction> RecordReverseTransactionAsync(int transactionId, User cu)
     {
         var tQuery = _txnRepo.GetBaseQueryable();
 
@@ -138,7 +137,7 @@ public class VoucherService : IVoucherService
                 }).SingleAsync();
 
             var txnDetail = await _txnDetailGenericRepo.GetAsync(t => t.TransactionId == transactionId);
-            var newTxn = new Transaction
+            var newTxn = new AccTransaction
             {
                 TxnDate = txn.TxnDate,
                 VoucherType = txn.IsJv ? VoucherType.Automatic : VoucherType.Journal,

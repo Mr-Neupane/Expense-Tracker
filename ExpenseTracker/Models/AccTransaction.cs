@@ -5,7 +5,7 @@ using ExpenseTracker.Enums;
 namespace ExpenseTracker.Models
 {
     [Table("transactions", Schema = "accounting")]
-    public class Transaction : BaseEntity
+    public class AccTransaction : BaseEntity
     {
         public DateTime TxnDate { get; set; }
         public VoucherType VoucherType { get; set; }

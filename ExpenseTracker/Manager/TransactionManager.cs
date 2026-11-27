@@ -2,10 +2,10 @@ using System.Transactions;
 using ExpenseTracker.Constants;
 using ExpenseTracker.Dtos;
 using ExpenseTracker.Interface;
+using ExpenseTracker.Models;
 using ExpenseTracker.Providers;
 using ExpenseTracker.Providers.Interfaces;
 using ExpenseTracker.ViewModels.Interface;
-using Transaction = ExpenseTracker.Models.Transaction;
 
 namespace ExpenseTracker.Manager;
 
@@ -31,7 +31,7 @@ public class AccTransactionManager :IAccTransactionManager
         _currentUserProvider = currentUserProvider;
     }
 
-    private async Task<Transaction> RecordVoucher(AccTransactionDto accTransaction, int typeId)
+    private async Task<AccTransaction> RecordVoucher(AccTransactionDto accTransaction, int typeId)
     {
         var cu = await _currentUserProvider.GetCurrentUser();
         var accTxn = await _voucherService.RecordTransactionAsync(new AccTransactionDto
