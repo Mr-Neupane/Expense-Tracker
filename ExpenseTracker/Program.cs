@@ -10,9 +10,6 @@ var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())
 {
-    /*var config = scope.ServiceProvider.GetRequiredService<IConfiguration>();
-    DatabaseInitializer.EnsureDatabaseAndMigrations(config);*/
-
     var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
     await dbContext.Database.MigrateAsync();
 }
